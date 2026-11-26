@@ -1,0 +1,7 @@
+.auth-loading{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:10px;background:#f5f7fa;color:#718096;font-size:13px}
+.auth-maintenance{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:#f5f7fa;color:#52657c}
+.auth-maintenance>svg{color:#276ef1}
+.auth-maintenance h1{margin:18px 0 7px;color:#19324d;font-size:26px}
+.auth-maintenance p{max-width:470px;line-height:1.7;font-size:13px}
+:root[data-theme="dark"] .auth-loading,:root[data-theme="dark"] .auth-maintenance{background:#0b1724;color:#a3b2c5}
+:root[data-theme="dark"] .auth-maintenance h1{color:#e6eef8}

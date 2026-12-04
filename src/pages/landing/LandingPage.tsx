@@ -1,5 +1,5 @@
 import {Link} from 'react-router-dom'
-import { Activity, ArrowRight, ArrowUpRight, BarChart3, Building2, Check, ChevronDown, ChevronRight, FileText, GraduationCap, Landmark, Settings2, ShieldCheck, Users } from 'lucide-react'
+import { Activity, ArrowRight, ArrowUpRight, BarChart3, Building2, Check, ChevronDown, ChevronRight, FileText, GraduationCap, Landmark, Mail, MapPin, Phone, Settings2, ShieldCheck, Users } from 'lucide-react'
 import logo from '../../assets/img/coat-of-arms-png.png'
 
 function Brand({light = false}: { light?: boolean }) {
@@ -28,7 +28,7 @@ function LandingPage() {
         <nav className="site-nav container">
             <Brand/>
             <div className="site-links">
-                <a href="#platform">Platform</a><a href="#capabilities">Capabilities</a><a href="#about">About TMS</a>
+                <a href="#platform">Home</a><a href="#capabilities">Capabilities</a><a href="#about">About TIS</a>
             </div>
             <div className="nav-actions">
                 <Link className="nav-login" to="/login">Sign in</Link>
@@ -146,7 +146,7 @@ function LandingPage() {
                         <SlidersIcon/>
                     </div>
                     <span className="card-index">03</span>
-                    <h3>Flexible KPI management</h3>
+                    <h3>Flexible KPI Management</h3>
                     <p>Define and refine metrics with stakeholders as reporting needs evolve.</p>
                     <a href="#about">Explore KPI tools <ArrowUpRight size={15}/></a>
                 </article>
@@ -197,11 +197,38 @@ function LandingPage() {
         </section>
 
         <footer className="site-footer">
-            <div className="container footer-inner">
-                <Brand/>
-                <p>Institutional insight for a stronger tertiary education system.
-                </p>
-                <span>© {new Date().getFullYear()} TMS Portal · Concept interface</span>
+            <div className="container footer-main">
+                <div className="footer-brand-block">
+                    <Brand light/>
+                    <p>Connecting tertiary education data, institutional performance and policy insights to support clearer planning across Nigeria.</p>
+                    <span className="footer-ministry-label">FEDERAL MINISTRY OF EDUCATION · NIGERIA</span>
+                </div>
+                <div className="footer-columns">
+                    <div className="footer-column">
+                        <h3>Explore TMS</h3>
+                        <a href="#platform">Platform overview</a>
+                        <a href="#capabilities">Capabilities</a>
+                        <a href="#about">Our impact</a>
+                        <Link to="/login">Sign in to the portal</Link>
+                    </div>
+                    <div className="footer-column">
+                        <h3>Ministry</h3>
+                        <a href="https://education.gov.ng/about-us/" target="_blank" rel="noreferrer">About the Ministry <ArrowUpRight size={13}/></a>
+                        <a href="https://education.gov.ng/" target="_blank" rel="noreferrer">Official website <ArrowUpRight size={13}/></a>
+                        <a href="https://education.gov.ng/contact-us/" target="_blank" rel="noreferrer">Contact and services <ArrowUpRight size={13}/></a>
+                    </div>
+                    <div className="footer-column footer-contact">
+                        <h3>Get in touch</h3>
+                        <a href="mailto:info@education.gov.ng"><Mail size={15}/> info@education.gov.ng</a>
+                        <a href="tel:+2348163653484"><Phone size={15}/> +234 816 3653 484</a>
+                        <a href="https://maps.google.com/?q=Federal+Secretariat+Phase+III+Abuja" target="_blank" rel="noreferrer"><MapPin size={15}/> Federal Secretariat Phase III,<br/> Abuja, Nigeria 900242</a>
+                    </div>
+                </div>
+            </div>
+            <div className="container footer-bottom">
+                <span>© {new Date().getFullYear()} TMS Portal. All rights reserved.</span>
+                <span>Institutional insight for a stronger tertiary education system.</span>
+                <a href="https://education.gov.ng/" target="_blank" rel="noreferrer">Federal Ministry of Education <ArrowUpRight size={13}/></a>
             </div>
         </footer>
 

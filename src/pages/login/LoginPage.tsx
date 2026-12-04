@@ -3,7 +3,7 @@ import {Link} from 'react-router-dom'
 import {ArrowRight, CircleHelp, LoaderCircle, LockKeyhole, ShieldCheck, Users, X} from 'lucide-react'
 import logo from '../../assets/img/coat-of-arms-png.png'
 import pwing from '../../assets/img/tms-throw-up.png'
-import {api} from '../../lib/api'
+import {ApiError,api} from '../../lib/api'
 
 function Brand({light = false}: { light?: boolean }) {
     return <Link to="/" className={`brand ${light ? 'brand-light' : ''}`}>
@@ -21,13 +21,25 @@ function LoginPage() {
     const [message, setMessage] = useState('')
     const [isLoading, setIsLoading] = useState(false)
 
-    useEffect(()=>{api<{oidc:boolean;localPassword:boolean}>('/auth/config').then(setAuthConfig).catch(()=>setMessage('The sign-in service is unavailable. Start the TMS backend and try again.'));const params=new URLSearchParams(location.search);const error=params.get('error'),reason=params.get('reason');if(reason==='inactive')setMessage('You were signed out after 2 minutes of inactivity. Sign in again to continue.');else if(error)setMessage(error==='account_not_provisioned'?'Your account has not been provisioned. Contact your workspace administrator.':'Sign-in could not be completed. Check your account with your identity provider.')},[])
+    useEffect(()=>{api<{oidc:boolean;localPassword:boolean}>('/auth/config').then(setAuthConfig).catch(()=>setMessage('The sign-in service is unavailable. Start the TMS backend and try again.'));const params=new URLSearchParams(location.search);const error=params.get('error'),reason=params.get('reason');if(reason==='inactive')setMessage('You were signed out after 2 minutes of inactivity. Sign in again to continue.');else if(error==='institution_pending_approval')setMessage('Your institution still needs Ministry approval. You can sign in after the Ministry approves it.');else if(error)setMessage(error==='account_not_provisioned'?'Your account has not been provisioned. Contact your workspace administrator.':'Sign-in could not be completed. Check your account with your identity provider.')},[])
 
     async function handleSubmit(e: FormEvent) {
         e.preventDefault()
         setMessage('')
         setIsLoading(true)
-        try{await api('/auth/local',{method:'POST',body:JSON.stringify({email,password})});location.assign('/dashboard')}
+        try{
+            for(let attempt=0;;attempt++){
+                try{
+                    await api('/auth/local',{method:'POST',body:JSON.stringify({email,password})})
+                    location.assign('/dashboard')
+                    return
+                }catch(error){
+                    const temporary=!(error instanceof ApiError)||error.status>=500
+                    if(!temporary||attempt>=3)throw error
+                    await new Promise(resolve=>window.setTimeout(resolve,500*(attempt+1)))
+                }
+            }
+        }
         catch(error){setMessage(error instanceof Error?error.message:'Sign-in failed. Try again.')}
         finally{setIsLoading(false)}
     }
@@ -136,13 +148,13 @@ function LoginPage() {
                     <small>NEED ACCESS?</small>
 
                 </div>
-                <p className="access-help">Access is managed by your institution's administrator.
-                    <a href="mailto:tms-support@example.gov.ng"> Request assistance</a>
+                <p className="access-help">Is your institution new to TIS?
+                    <Link to="/register-institution"> Register your institution</Link>. Existing accounts are managed by your institution's administrator.
                 </p>
                 <div className="login-note"><CircleHelp size={16}/><span>For your security, never share your password or verification codes.</span>
                 </div>
             </div>
-            <div className="login-bottom"><span>© {new Date().getFullYear()} TMS Portal</span><span><LockKeyhole
+            <div className="login-bottom"><span>© {new Date().getFullYear()} TIS Portal</span><span><LockKeyhole
                 size={12}/> Privacy & security</span>
             </div>
         </div>

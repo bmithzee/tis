@@ -41,7 +41,7 @@ function DashboardPage() {
     const [search, setSearch] = useState('')
     const [mobileOpen, setMobileOpen] = useState(false)
     const location = useLocation()
-    const active = location.pathname === '/institutions' ? 'Institutions' : location.pathname === '/kpis' ? 'KPI management' : location.pathname === '/policies' ? 'Policy management' : location.pathname === '/reports' ? 'Reports' : 'Overview'
+    const active = location.pathname === '/institutions' ? 'Institutions' : location.pathname === '/kpis' ? 'KPI Management' : location.pathname === '/policies' ? 'Policy management' : location.pathname === '/reports' ? 'Reports' : 'Overview'
     const filtered = institutions.filter(i => `${i.name} ${i.type} ${i.state}`.toLowerCase().includes(search.toLowerCase()))
     return <div className="app-shell">
         <PortalSidebar open={mobileOpen} onClose={() => setMobileOpen(false)}/>

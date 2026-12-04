@@ -9,8 +9,9 @@ export default function authRoutes({pool,frontendOrigin,sessionSecret,cookieName
   const router=express.Router()
   let oidcMetadata=null,oidcJwks=null
 
-  router.use('/local',rateLimit({windowMs:15*60*1000,limit:12,standardHeaders:true,legacyHeaders:false}))
-  router.use('/login',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false}))
+  const loginLimitHandler=(_req,res)=>res.status(429).json({error:'Too many sign-in attempts. Please wait 15 minutes before trying again.'})
+  router.use('/local',rateLimit({windowMs:15*60*1000,limit:12,standardHeaders:true,legacyHeaders:false,handler:loginLimitHandler}))
+  router.use('/login',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false,handler:loginLimitHandler}))
 
   router.get('/config',(_req,res)=>res.json({oidc:oidcConfigured,localPassword:localAuthEnabled}))
 
@@ -40,8 +41,12 @@ export default function authRoutes({pool,frontendOrigin,sessionSecret,cookieName
     const {payload}=await jwtVerify(tokens.id_token,oidcJwks,{issuer:oidcMetadata.issuer,audience:process.env.OIDC_CLIENT_ID,algorithms:['RS256','ES256']})
     if(!payload.nonce||!safeEqual(payload.nonce,tx.nonce)||!payload.email||payload.email_verified!==true)return res.redirect(`${frontendOrigin}/login?error=unverified_identity`)
     const email=String(payload.email).toLowerCase()
-    const match=await pool.query(`${userSelect} WHERE lower(u.email)=lower($1) AND u.status='Active'`,[email])
-    if(!match.rowCount)return res.redirect(`${frontendOrigin}/login?error=account_not_provisioned`)
+    const match=await pool.query(`${userSelect} WHERE lower(u.email)=lower($1) AND u.status='Active' AND (u.institution_id IS NULL OR i.status='Active')`,[email])
+    if(!match.rowCount){
+      const pending=await pool.query(`SELECT 1 FROM users u JOIN institutions i ON i.id=u.institution_id WHERE lower(u.email)=lower($1) AND i.status='Pending approval'`,[email])
+      if(pending.rowCount)return res.redirect(`${frontendOrigin}/login?error=institution_pending_approval`)
+      return res.redirect(`${frontendOrigin}/login?error=account_not_provisioned`)
+    }
     const account=match.rows[0]
     if(account.auth_subject&&account.auth_subject!==payload.sub)return res.redirect(`${frontendOrigin}/login?error=identity_mismatch`)
     await pool.query('UPDATE users SET auth_subject=$1,updated_at=now() WHERE id=$2 AND (auth_subject IS NULL OR auth_subject=$1)',[payload.sub,account.id])
@@ -53,8 +58,9 @@ export default function authRoutes({pool,frontendOrigin,sessionSecret,cookieName
   router.post('/local',asyncRoute(async(req,res)=>{
     if(!localAuthEnabled)return res.status(404).json({error:'Local password sign-in is disabled.'})
     const email=String(req.body?.email||'').trim().toLowerCase(),password=String(req.body?.password||'')
-    const result=await pool.query(`${userSelect} WHERE lower(u.email)=lower($1) AND u.status='Active'`,[email])
+    const result=await pool.query(`${userSelect} WHERE lower(u.email)=lower($1) AND u.status='Active' AND (u.institution_id IS NULL OR i.status='Active')`,[email])
     const account=result.rows[0]
+    if(!account){const pending=await pool.query(`SELECT i.status FROM users u JOIN institutions i ON i.id=u.institution_id WHERE lower(u.email)=lower($1) AND i.status='Pending approval'`,[email]);if(pending.rowCount)return res.status(403).json({error:'Your institution still needs Ministry approval. You can sign in after the Ministry approves it.'})}
     if(!account?.password_hash||!await bcrypt.compare(password,account.password_hash))return res.status(401).json({error:'Email or password is incorrect.'})
     const duration=await sessionDurationMinutes()
     const token=await new SignJWT({role:account.role,email:account.email}).setProtectedHeader({alg:'HS256'}).setSubject(account.id).setIssuedAt().setExpirationTime(`${duration}m`).sign(Buffer.from(sessionSecret))
@@ -66,7 +72,7 @@ export default function authRoutes({pool,frontendOrigin,sessionSecret,cookieName
       const token=req.cookies?.[cookieName]||req.headers.cookie?.match(new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`))?.[1]
       if(!token)throw Error('No session')
       const {payload}=await jwtVerify(token,Buffer.from(sessionSecret),{algorithms:['HS256']})
-      const result=await pool.query(`${userSelect} WHERE u.id=$1 AND u.status='Active'`,[payload.sub])
+      const result=await pool.query(`${userSelect} WHERE u.id=$1 AND u.status='Active' AND (u.institution_id IS NULL OR i.status='Active')`,[payload.sub])
       if(!result.rowCount)throw Error('Account unavailable')
       req.user=result.rows[0];next()
     }catch{return res.status(401).json({error:'Sign in is required.'})}

@@ -4,12 +4,12 @@ import {ShieldCheck} from 'lucide-react'
 import {api} from '../lib/api'
 import './auth-state.css'
 
-export type PortalAccount={id:string;name:string;email:string;role:string;institutionId:string|null;institution:string;status:string}
+export type PortalAccount={id:string;name:string;email:string;role:string;institutionId:string|null;institution:string;status:string;permissions?:string[]}
 const inactivityLimitMs=2*60*1000
 
 export default function RequireAuth({children}:{children:ReactNode}){
     const [state,setState]=useState<'loading'|'ready'|'signed-out'|'maintenance'>('loading')
-    useEffect(()=>{let active=true;Promise.all([api<{user:PortalAccount}>('/auth/me'),api<{settings:{maintenance?:boolean}}>('/settings')]).then(([session,config])=>{const {user}=session;localStorage.setItem('tms-current-user',JSON.stringify(user));if(active)setState(config.settings.maintenance&&!['Super admin','Administrator'].includes(user.role)?'maintenance':'ready')}).catch(()=>{localStorage.removeItem('tms-current-user');if(active)setState('signed-out')});return()=>{active=false}},[])
+    useEffect(()=>{let active=true;Promise.all([api<{user:PortalAccount}>('/auth/me'),api<{settings:{maintenance?:boolean}}>('/settings')]).then(([session,config])=>{const {user}=session;localStorage.setItem('tms-current-user',JSON.stringify(user));window.dispatchEvent(new Event('tms-auth-state-changed'));if(active)setState(config.settings.maintenance&&user.role!=='Super admin'?'maintenance':'ready')}).catch(()=>{localStorage.removeItem('tms-current-user');window.dispatchEvent(new Event('tms-auth-state-changed'));if(active)setState('signed-out')});return()=>{active=false}},[])
     useEffect(()=>{
         if(state!=='ready')return
         let lastActivity=Date.now()
@@ -30,6 +30,7 @@ export default function RequireAuth({children}:{children:ReactNode}){
             const logout=api('/auth/logout',{method:'POST'}).catch(()=>undefined)
             await Promise.race([logout,new Promise(resolve=>window.setTimeout(resolve,1500))])
             localStorage.removeItem('tms-current-user')
+            window.dispatchEvent(new Event('tms-auth-state-changed'))
             window.location.replace('/login?reason=inactive')
         }
         const checkInactivity=()=>{

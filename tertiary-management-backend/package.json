@@ -8,7 +8,8 @@
     "start": "node src/server.js",
     "migrate": "node src/migrate.js",
     "seed:admin": "node src/seed-admin.js",
-    "seed:demo": "node src/seed-demo.js"
+    "seed:demo": "node src/seed-demo.js",
+    "seed:students": "node src/seed-students.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -18,6 +19,7 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
     "jose": "^5.9.6",
+    "nodemailer": "^10.6.2",
     "pg": "^8.13.1"
   }
 }

@@ -38,7 +38,7 @@ try{
   await client.query('BEGIN')
   const ids=new Map()
   for(const institution of institutions){const result=await client.query(`INSERT INTO institutions(name,type,state,status) VALUES($1,$2,$3,'Active') ON CONFLICT(name) DO UPDATE SET type=EXCLUDED.type,state=EXCLUDED.state,updated_at=now() RETURNING id`,[institution.name,institution.type,institution.state]);ids.set(institution.name,result.rows[0].id)}
-  for(const row of records){await client.query(`INSERT INTO admission_records(institution_id,academic_year,department,programme,demographic,enrolment,applications,admitted,graduation_rate,gpa,loan_disbursed,scholarship_disbursed,data_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'Demo - not verified') ON CONFLICT(institution_id,academic_year,department,programme,demographic) DO NOTHING`,[ids.get(row.institution),row.year,row.department,row.programme,row.gender,row.enrolment,row.applications,row.admitted,row.graduationRate,row.gpa,row.loanDisbursed,row.scholarshipDisbursed])}
+  for(const row of records){await client.query(`INSERT INTO admission_records(institution_id,academic_year,department,programme,demographic,enrolment,applications,admitted,graduation_rate,gpa,loan_disbursed,scholarship_disbursed,data_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'Not verified') ON CONFLICT(institution_id,academic_year,department,programme,demographic) DO NOTHING`,[ids.get(row.institution),row.year,row.department,row.programme,row.gender,row.enrolment,row.applications,row.admitted,row.graduationRate,row.gpa,row.loanDisbursed,row.scholarshipDisbursed])}
   const adminResult=await client.query("SELECT id FROM users WHERE lower(email)=lower($1) AND role='Super admin' ORDER BY created_at LIMIT 1",[process.env.BOOTSTRAP_ADMIN_EMAIL||'admin@tms.gov.ng'])
   const adminId=adminResult.rows[0]?.id||null
   const demoUsers=[
@@ -55,7 +55,7 @@ try{
     WHERE NOT EXISTS(SELECT 1 FROM scheduled_reports WHERE name='National admissions summary (demo)')
     RETURNING id`,[adminId])
   const scheduleId=schedule.rows[0]?.id||(await client.query("SELECT id FROM scheduled_reports WHERE name='National admissions summary (demo)' ORDER BY created_at LIMIT 1")).rows[0]?.id||null
-  const csv=Buffer.from('institution,academic_year,enrolment,admitted,data_status\nUniversity of Lagos,2024,360,535,Demo - not verified\nAhmadu Bello University,2024,610,805,Demo - not verified\n','utf8')
+  const csv=Buffer.from('institution,academic_year,enrolment,admitted,data_status\nUniversity of Lagos,2024,360,535,Not verified\nAhmadu Bello University,2024,610,805,Not verified\n','utf8')
   await client.query(`INSERT INTO report_runs(schedule_id,report_name,content) SELECT $1,'National admissions snapshot (demo)',$2
     WHERE NOT EXISTS(SELECT 1 FROM report_runs WHERE report_name='National admissions snapshot (demo)')`,[scheduleId,csv])
   await client.query(`INSERT INTO app_settings(id,settings) VALUES(true,'{"name":"Tertiary Management System","shortName":"TMS","organisation":"Federal Ministry of Education","supportEmail":"tms-support@example.gov.ng","sessionTimeout":"30 minutes","maintenance":false}'::jsonb) ON CONFLICT(id) DO NOTHING`)

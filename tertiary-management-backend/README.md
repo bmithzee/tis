@@ -20,9 +20,14 @@ The portal sends its session cookie to the API; configure `FRONTEND_ORIGIN` to t
 
 - `/api/auth/config`, `/api/auth/login`, `/api/auth/callback`, `/api/auth/local`, `/api/auth/me`, `/api/auth/logout`
 - `/api/users` and `/api/users/:id`
-- `/api/settings` and `/api/institutions`
+- `/api/settings` and `/api/institutions` (including public institution registration, Ministry approval, and transactional CSV import)
 - `/api/admissions`
+- `/api/students` and `/api/students/import/:dataset` for institution-scoped student profiles, academics, loans, scholarships, and student support
 - `/api/workspace/kpis`, `/api/workspace/policies`, `/api/workspace/schedules`, `/api/workspace/integrations`
 - `/api/health`
 
 Scheduled reports are generated as CSV snapshots by the backend worker and can be downloaded from the Reports page. Sending those files by email requires a separately configured mail service. The OIDC provider, PostgreSQL instance, and institution-specific data feeds must be supplied by the deploying organisation. No credentials or production integration endpoints are included in this repository.
+
+Institution registration sends a welcome/receipt email to the initial administrator after the institution and user are committed. Gmail SMTP defaults are included in `.env.example` (`smtp.gmail.com`, port `587`, STARTTLS). Set `SMTP_USER` to the sending Gmail address and `SMTP_PASSWORD` to its app password. `SMTP_FROM` is optional; if omitted, messages use the display name “Tertiary Information System” and the authenticated Gmail address. `SMTP_REPLY_TO` is also optional. If SMTP is unavailable or not configured, registration is still saved and the confirmation page tells the applicant that delivery failed. Keep SMTP credentials in the deployment environment and never commit them. The post-approval email can use the same SMTP transport when that notification is enabled.
+
+Institution applications create a pending institution and its initial institution administrator in one transaction. A Ministry administrator must approve the institution before that user can sign in. Institution data access is scoped to the approved institution; Ministry accounts receive explicit permissions, while the Ministry super admin can manage all institutions and create Ministry administrators. Student imports are transactional and audited. The schema creates dedicated tables for student profiles, academic records, loan disbursements, scholarships, and other student support.

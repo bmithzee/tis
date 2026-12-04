@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
-import {Bell, ChevronDown, ChevronRight, LogOut, Menu, Search} from 'lucide-react'
+import {Bell, ChevronDown, ChevronRight, LogOut, Menu, Moon, Search, Sun} from 'lucide-react'
 import {api} from '../lib/api'
+import {useTheme} from '../ThemeContext'
 import type {PortalAccount} from './RequireAuth'
 import LogoutConfirmationModal from './LogoutConfirmationModal'
 
@@ -9,6 +10,7 @@ function cachedAccount():PortalAccount|null{
 }
 
 export default function PortalHeader({title,onMobileMenu,search,onSearchChange,searchPlaceholder='Search anything...',showShortcut=false}:{title:string;onMobileMenu:()=>void;search:string;onSearchChange:(value:string)=>void;searchPlaceholder?:string;showShortcut?:boolean}){
+    const {theme,toggleTheme}=useTheme()
     const [account,setAccount]=useState<PortalAccount|null>(cachedAccount)
     const [profileOpen,setProfileOpen]=useState(false)
     const [logoutOpen,setLogoutOpen]=useState(false)
@@ -55,6 +57,11 @@ export default function PortalHeader({title,onMobileMenu,search,onSearchChange,s
             <div className="topbar-right">
                 <div className="global-search"><Search size={16}/><input aria-label={searchPlaceholder} placeholder={searchPlaceholder} value={search} onChange={event=>onSearchChange(event.target.value)}/>{showShortcut&&<kbd>⌘ K</kbd>}</div>
                 <button type="button" className="icon-button" aria-label="Notifications"><Bell size={18}/><i/></button>
+                <button type="button" className="icon-button theme-header-button" onClick={toggleTheme}
+                        aria-label={`Switch to ${theme==='light'?'dark':'light'} mode`}
+                        title={`Switch to ${theme==='light'?'dark':'light'} mode`} aria-pressed={theme==='dark'}>
+                    {theme==='light'?<Moon size={18}/>:<Sun size={18}/>}
+                </button>
                 <div className="topbar-divider"/>
                 <div className="header-profile-menu" ref={profileMenuRef}>
                     <button ref={profileButtonRef} type="button" className="mini-profile mini-profile-trigger" aria-haspopup="menu" aria-expanded={profileOpen} onClick={()=>setProfileOpen(value=>!value)}>

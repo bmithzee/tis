@@ -1,5 +1,5 @@
 import express from 'express'
-import {asyncRoute} from './shared.js'
+import {asyncRoute,hasPermission} from './shared.js'
 
 const workspaceResources=new Set(['kpis','policies','schedules','integrations'])
 
@@ -8,7 +8,7 @@ export default function workspaceRoutes({pool,authenticate,allowRoles,audit}){
   router.get('/:resource',authenticate,asyncRoute(async(req,res)=>{
     const key=req.params.resource
     if(!workspaceResources.has(key))return res.status(404).json({error:'Unknown workspace resource.'})
-    if(key==='schedules'&&!['Super admin','Administrator'].includes(req.user.role))return res.status(403).json({error:'Scheduled report details are restricted to workspace administrators.'})
+    if(key==='schedules'&&!hasPermission(req.user,'settings:manage'))return res.status(403).json({error:'Scheduled report details are restricted to authorised Ministry administrators.'})
     if(key==='kpis'){const result=await pool.query('SELECT id,name,definition,target,unit,owner,active FROM kpi_definitions ORDER BY created_at');return res.json({data:result.rows})}
     if(key==='policies'){const result=await pool.query("SELECT id,name,objective,owner,status,to_char(updated_at,'YYYY-MM-DD') AS updated FROM policies ORDER BY updated_at DESC");return res.json({data:result.rows})}
     if(key==='schedules'){const result=await pool.query('SELECT id,name,frequency,format,recipient,enabled FROM scheduled_reports ORDER BY created_at DESC');return res.json({data:result.rows})}
@@ -18,7 +18,7 @@ export default function workspaceRoutes({pool,authenticate,allowRoles,audit}){
   router.put('/:resource',authenticate,asyncRoute(async(req,res)=>{
     const key=req.params.resource
     if(!workspaceResources.has(key))return res.status(404).json({error:'Unknown workspace resource.'})
-    if(!['Super admin','Administrator'].includes(req.user.role))return res.status(403).json({error:'Your account cannot update this resource.'})
+    if(!hasPermission(req.user,'settings:manage'))return res.status(403).json({error:'Your account cannot update this resource.'})
     const data=req.body?.data
     if(key!=='integrations'&&!Array.isArray(data))return res.status(400).json({error:'This workspace resource must be an array.'})
     if(key==='integrations'){
